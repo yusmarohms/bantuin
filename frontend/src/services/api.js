@@ -1,0 +1,138 @@
+
+// Centralized Laravel API client for BANTUIN
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+).replace(/\/+$/, '');
+
+const TOKEN_STORAGE_KEY = 'bantuin.api-token';
+
+export function setAuthToken(token) {
+  if (!token || typeof token !== 'string') {
+    throw new Error('Token autentikasi tidak valid.');
+  }
+
+  window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+}
+
+export function getAuthToken() {
+  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function clearAuthToken() {
+  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
+async function request(path, options = {}) {
+  const token = getAuthToken();
+  const headers = new Headers(options.headers || {});
+
+  headers.set('Accept', 'application/json');
+
+  if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/api${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (error) {
+    throw new Error(
+      'Tidak dapat terhubung ke server Laravel. Pastikan backend berjalan.',
+      { cause: error },
+    );
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+
+  const payload = contentType.includes('application/json')
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    const message =
+      typeof payload === 'object' && payload !== null
+        ? payload.message || 'Permintaan ke server gagal.'
+        : payload || 'Permintaan ke server gagal.';
+
+    const apiError = new Error(message);
+    apiError.status = response.status;
+    apiError.errors =
+      typeof payload === 'object' && payload !== null
+        ? payload.errors || null
+        : null;
+
+    throw apiError;
+  }
+
+  return payload;
+}
+
+// AUTENTIKASI
+
+export async function login(email, password) {
+  const result = await request('/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+
+  setAuthToken(result.token);
+
+  return result;
+}
+
+export function getCurrentUser() {
+  return request('/me');
+}
+
+export async function logout() {
+  try {
+    return await request('/logout', {
+      method: 'POST',
+    });
+  } finally {
+    clearAuthToken();
+  }
+}
+
+// TASK / PEKERJAAN
+
+export function getTasks(params = {}) {
+  const query = new URLSearchParams(params).toString();
+
+  return request(`/tasks${query ? `?${query}` : ''}`);
+}
+
+export function createTask(taskData) {
+  return request('/tasks', {
+    method: 'POST',
+    body: JSON.stringify(taskData),
+  });
+}
+
+export function getTask(id) {
+  return request(`/tasks/${encodeURIComponent(id)}`);
+}
+
+export function updateTask(id, taskData) {
+  return request(`/tasks/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(taskData),
+  });
+}
+
+export function deleteTask(id) {
+  return request(`/tasks/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export { API_BASE_URL };

@@ -1,0 +1,17 @@
+import { useMemo, useState } from 'react'
+import usePersistentDemoState from '../hooks/usePersistentDemoState'
+import '../styles/wallet.css'
+
+function Wallet({ jobs, applications, currentUser }) {
+ const [withdrawals,setWithdrawals] = usePersistentDemoState('bantuin.demo.withdrawals.v1', [])
+ const [amount,setAmount] = useState('')
+ const [bank,setBank] = useState('')
+ const completed = useMemo(()=>jobs.filter(job=>job.status==='completed' && job.payment?.payoutStatus==='paid' && applications.some(app=>app.jobId===job.id && app.applicantId===currentUser.id && app.status==='completed')), [jobs,applications,currentUser.id])
+ const total = completed.reduce((sum,job)=>sum+Number(job.payment?.amount || job.price || 0),0)
+ const reservedOrPaid = withdrawals.filter(item=>item.userId===currentUser.id && item.status!=='rejected').reduce((sum,item)=>sum+item.amount,0)
+ const pending = withdrawals.filter(item=>item.userId===currentUser.id && item.status==='pending').reduce((sum,item)=>sum+item.amount,0)
+ const available = Math.max(0,total-reservedOrPaid)
+ function submit(event){event.preventDefault();const value=Number(amount);if(!Number.isFinite(value)||value<10000||value>available||!bank.trim())return;setWithdrawals(old=>[{id:`WD-${Date.now()}`,userId:currentUser.id,amount:value,bank:bank.trim(),createdAt:Date.now(),status:'pending'},...old]);setAmount('');setBank('')}
+ return <main className="wallet-page"><header><h1>Wallet</h1><p>Ringkasan pendapatan dan permintaan penarikan saldo demo.</p></header><div className="wallet-summary-grid"><article><span>Saldo tersedia</span><strong>Rp{available.toLocaleString('id-ID')}</strong></article><article><span>Menunggu penarikan</span><strong>Rp{pending.toLocaleString('id-ID')}</strong></article><article><span>Total pekerjaan dibayar</span><strong>{completed.length}</strong></article></div><section className="wallet-panel"><h2>Tarik saldo</h2><p>Simulasi penarikan. Tidak ada dana sungguhan yang dikirim ke rekening.</p><form onSubmit={submit}><label>Nominal penarikan<input type="number" min="10000" max={available} step="1000" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Minimal Rp10.000" required /></label><label>Tujuan rekening / e-wallet<input value={bank} onChange={e=>setBank(e.target.value)} placeholder="Contoh: BCA •••• 1234" required /></label><button className="primary-action" type="submit" disabled={available<10000}>Ajukan penarikan</button></form></section><section className="wallet-panel"><h2>Riwayat penarikan</h2>{withdrawals.filter(item=>item.userId===currentUser.id).length?withdrawals.filter(item=>item.userId===currentUser.id).map(item=><div className="wallet-history-row" key={item.id}><span><strong>Rp{item.amount.toLocaleString('id-ID')}</strong><small>{item.bank} · {new Date(item.createdAt).toLocaleDateString('id-ID')}</small></span><span className={`wallet-status ${item.status}`}>{item.status==='pending'?'Menunggu admin':item.status==='paid'?'Selesai':'Ditolak'}</span></div>):<p className="wallet-empty">Belum ada permintaan penarikan.</p>}</section><section className="wallet-panel"><h2>Riwayat pendapatan</h2>{completed.length?completed.map(job=><div className="wallet-history-row" key={job.id}><span><strong>{job.title}</strong><small>Pekerjaan selesai · Dana demo diteruskan</small></span><strong>+Rp{Number(job.payment?.amount||job.price||0).toLocaleString('id-ID')}</strong></div>):<p className="wallet-empty">Pendapatan akan muncul setelah pekerjaan selesai dan dikonfirmasi pemilik.</p>}</section></main>
+}
+export default Wallet

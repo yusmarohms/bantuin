@@ -1,0 +1,35 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TaskController;
+use Illuminate\Support\Facades\Route;
+
+// ==========================================
+// AUTENTIKASI
+// ==========================================
+
+// Login tidak membutuhkan token.
+Route::post('/login', [AuthController::class, 'login']);
+
+// Endpoint berikut membutuhkan token Sanctum.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+});
+
+// ==========================================
+// TASK / PEKERJAAN
+// ==========================================
+
+// Daftar dan detail pekerjaan dapat dibaca tanpa login.
+Route::get('/tasks', [TaskController::class, 'index']);
+Route::get('/tasks/{task}', [TaskController::class, 'show']);
+
+// Perubahan data pekerjaan wajib menggunakan token Sanctum.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/tasks', [TaskController::class, 'store']);
+    Route::put('/tasks/{task}', [TaskController::class, 'update']);
+    Route::patch('/tasks/{task}', [TaskController::class, 'update']);
+    Route::post('/tasks/{task}/cancel', [TaskController::class, 'cancel']);
+    Route::delete('/tasks/{task}', [TaskController::class, 'destroy']);
+});
