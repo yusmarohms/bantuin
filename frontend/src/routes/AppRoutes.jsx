@@ -19,13 +19,40 @@ import Wallet from '../pages/Wallet'
 
 function AppRoutes(props) {
   const {
-    jobs, applications, profile, onSaveProfile, notifications, onMarkNotificationRead, onDeleteNotification, onDeleteAllNotifications,
-    notificationPreferences, onPreferenceChange, messages, currentUser, theme,
-    onThemeChange, fontSize, onFontSizeChange, onApply, onCancelApplication,
-    onAcceptApplication, onSimulateJobPayment, onSimulateJobPayout, onRateApplication,
-    onRejectApplication, onMarkComplete, onConfirmCompletion, onEditJob,
-    onCancelJob, onDeleteJob, onSendMessage, onMarkConversationRead, isPublicPreview, profileIsComplete,
-    isAuthenticated, isAuthLoading,
+    jobs,
+    applications,
+    profile,
+    onSaveProfile,
+    notifications,
+    onMarkNotificationRead,
+    onDeleteNotification,
+    onDeleteAllNotifications,
+    notificationPreferences,
+    onPreferenceChange,
+    messages,
+    currentUser,
+    theme,
+    onThemeChange,
+    fontSize,
+    onFontSizeChange,
+    onApply,
+    onCancelApplication,
+    onAcceptApplication,
+    onSimulateJobPayment,
+    onSimulateJobPayout,
+    onRateApplication,
+    onRejectApplication,
+    onMarkComplete,
+    onConfirmCompletion,
+    onEditJob,
+    onCancelJob,
+    onDeleteJob,
+    onSendMessage,
+    onMarkConversationRead,
+    isPublicPreview,
+    profileIsComplete,
+    isAuthenticated,
+    isAuthLoading,
   } = props
 
   const location = useLocation()
@@ -47,7 +74,9 @@ function AppRoutes(props) {
   }
 
   const protectedPage = (element) => {
-    if (isPublicPreview) return <Navigate to="/login" replace />
+    if (isPublicPreview) {
+      return <Navigate to="/login" replace />
+    }
 
     return requireAuthentication(
       !profileIsComplete
@@ -63,72 +92,241 @@ function AppRoutes(props) {
 
   return (
     <Routes>
-      <Route path="/" element={<PublicHome jobs={jobs} currentUserId={currentUser.id} />} />
+      <Route
+        path="/"
+        element={
+          <PublicHome
+            jobs={jobs}
+            currentUserId={currentUser.id}
+          />
+        }
+      />
 
-      <Route path="/beranda" element={requireAuthentication(
-        <Beranda jobs={jobs} applications={applications} currentUserId={currentUser.id} onApply={onApply} />
-      )} />
+      <Route
+        path="/beranda"
+        element={protectedPage(
+          <Beranda
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            onApply={onApply}
+          />,
+        )}
+      />
 
-      <Route path="/jelajahi" element={<Explore jobs={jobs} applications={applications} currentUserId={currentUser.id} onApply={onApply} isPublicPreview={isPublicPreview} />} />
+      <Route
+        path="/jelajahi"
+        element={
+          <Explore
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            onApply={onApply}
+            isPublicPreview={isPublicPreview}
+          />
+        }
+      />
 
-      <Route path="/beranda/jelajahi" element={requireAuthentication(
-        <Explore jobs={jobs} applications={applications} currentUserId={currentUser.id} onApply={onApply} />
-      )} />
+      <Route
+        path="/beranda/jelajahi"
+        element={protectedPage(
+          <Explore
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            onApply={onApply}
+          />,
+        )}
+      />
 
-      <Route path="/pekerjaan/:jobId" element={<JobDetail jobs={jobs} applications={applications} currentUserId={currentUser.id} currentUser={currentUser} onApply={onApply} isPublicPreview={isPublicPreview} />} />
+      <Route
+        path="/pekerjaan/:jobId"
+        element={
+          <JobDetail
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            currentUser={currentUser}
+            onApply={onApply}
+            isPublicPreview={isPublicPreview}
+          />
+        }
+      />
 
-      <Route path="/pengguna/:userId" element={<PublicUserProfile jobs={jobs} applications={applications} currentUser={currentUser} />} />
+      <Route
+        path="/pengguna/:userId"
+        element={
+          <PublicUserProfile
+            jobs={jobs}
+            applications={applications}
+            currentUser={currentUser}
+          />
+        }
+      />
 
-      <Route path="/wallet" element={protectedPage(
-        <Wallet jobs={jobs} applications={applications} currentUser={currentUser} />
-      )} />
+      <Route
+        path="/wallet"
+        element={protectedPage(
+          <Wallet
+            jobs={jobs}
+            applications={applications}
+            currentUser={currentUser}
+          />,
+        )}
+      />
 
-      <Route path="/pesan" element={protectedPage(
-        <Messages jobs={jobs} applications={applications} currentUserId={currentUser.id} messages={messages} onSendMessage={onSendMessage} onMarkConversationRead={onMarkConversationRead} />
-      )} />
+      <Route
+        path="/pesan"
+        element={protectedPage(
+          <Messages
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            messages={messages}
+            onSendMessage={onSendMessage}
+            onMarkConversationRead={onMarkConversationRead}
+          />,
+        )}
+      />
 
-      <Route path="/pesan/:applicationId" element={protectedPage(
-        <Messages jobs={jobs} applications={applications} currentUserId={currentUser.id} messages={messages} onSendMessage={onSendMessage} onMarkConversationRead={onMarkConversationRead} />
-      )} />
+      <Route
+        path="/pesan/:applicationId"
+        element={protectedPage(
+          <Messages
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            messages={messages}
+            onSendMessage={onSendMessage}
+            onMarkConversationRead={onMarkConversationRead}
+          />,
+        )}
+      />
 
-      <Route path="/notifikasi" element={protectedPage(
-        <Notifications notifications={notifications} currentUserId={currentUser.id} onMarkRead={onMarkNotificationRead} onDelete={onDeleteNotification} onDeleteAll={onDeleteAllNotifications} />
-      )} />
+      <Route
+        path="/notifikasi"
+        element={protectedPage(
+          <Notifications
+            notifications={notifications}
+            currentUserId={currentUser.id}
+            onMarkRead={onMarkNotificationRead}
+            onDelete={onDeleteNotification}
+            onDeleteAll={onDeleteAllNotifications}
+          />,
+        )}
+      />
 
-      <Route path="/pekerjaan-saya" element={protectedPage(
-        <MyJobs jobs={jobs} applications={applications} currentUserId={currentUser.id} onCancelApplication={onCancelApplication} onAcceptApplication={onAcceptApplication} onSimulateJobPayment={onSimulateJobPayment} onSimulateJobPayout={onSimulateJobPayout} onRateApplication={onRateApplication} onRejectApplication={onRejectApplication} onMarkComplete={onMarkComplete} onConfirmCompletion={onConfirmCompletion} onEditJob={onEditJob} onCancelJob={onCancelJob} onDeleteJob={onDeleteJob} />
-      )} />
+      <Route
+        path="/pekerjaan-saya"
+        element={protectedPage(
+          <MyJobs
+            jobs={jobs}
+            applications={applications}
+            currentUserId={currentUser.id}
+            onCancelApplication={onCancelApplication}
+            onAcceptApplication={onAcceptApplication}
+            onSimulateJobPayment={onSimulateJobPayment}
+            onSimulateJobPayout={onSimulateJobPayout}
+            onRateApplication={onRateApplication}
+            onRejectApplication={onRejectApplication}
+            onMarkComplete={onMarkComplete}
+            onConfirmCompletion={onConfirmCompletion}
+            onEditJob={onEditJob}
+            onCancelJob={onCancelJob}
+            onDeleteJob={onDeleteJob}
+          />,
+        )}
+      />
 
-      <Route path="/profil" element={isPublicPreview
-        ? <Navigate to="/login" replace />
-        : requireAuthentication(
-            <Profile user={currentUser} profile={profile} onSaveProfile={onSaveProfile} jobs={jobs} applications={applications} />
+      <Route
+        path="/profil"
+        element={
+          isPublicPreview ? (
+            <Navigate to="/login" replace />
+          ) : (
+            requireAuthentication(
+              <Profile
+                user={currentUser}
+                profile={profile}
+                onSaveProfile={onSaveProfile}
+                jobs={jobs}
+                applications={applications}
+              />,
+            )
           )
-      } />
+        }
+      />
 
-      <Route path="/profil/kelengkapan" element={completenessPage(
-        <ProfileCompleteness user={currentUser} profile={profile} />
-      )} />
+      <Route
+        path="/profil/kelengkapan"
+        element={completenessPage(
+          <ProfileCompleteness
+            user={currentUser}
+            profile={profile}
+            onSaveProfile={onSaveProfile}
+          />,
+        )}
+      />
 
-      <Route path="/profil/pengaturan" element={protectedPage(
-        <AccountSettings user={currentUser} profile={profile} theme={theme} onThemeChange={onThemeChange} fontSize={fontSize} onFontSizeChange={onFontSizeChange} />
-      )} />
+      <Route
+        path="/profil/pengaturan"
+        element={protectedPage(
+          <AccountSettings
+            user={currentUser}
+            profile={profile}
+            theme={theme}
+            onThemeChange={onThemeChange}
+            fontSize={fontSize}
+            onFontSizeChange={onFontSizeChange}
+          />,
+        )}
+      />
 
-      <Route path="/profil/keamanan" element={protectedPage(
-        <AccountSecurity user={currentUser} profile={profile} />
-      )} />
+      <Route
+        path="/profil/keamanan"
+        element={protectedPage(
+          <AccountSecurity
+            user={currentUser}
+            profile={profile}
+          />,
+        )}
+      />
 
-      <Route path="/profil/notifikasi" element={protectedPage(
-        <NotificationPreferences user={currentUser} profile={profile} preferences={notificationPreferences} onPreferenceChange={onPreferenceChange} />
-      )} />
+      <Route
+        path="/profil/notifikasi"
+        element={protectedPage(
+          <NotificationPreferences
+            user={currentUser}
+            profile={profile}
+            preferences={notificationPreferences}
+            onPreferenceChange={onPreferenceChange}
+          />,
+        )}
+      />
 
-      <Route path="/profil/bantuan" element={protectedPage(
-        <ProfileHelp user={currentUser} profile={profile} />
-      )} />
+      <Route
+        path="/profil/bantuan"
+        element={protectedPage(
+          <ProfileHelp
+            user={currentUser}
+            profile={profile}
+          />,
+        )}
+      />
 
-      <Route path="/riwayat-pekerjaan" element={protectedPage(
-        <WorkHistory user={currentUser} profile={profile} jobs={jobs} applications={applications.filter((application) => application.applicantId === currentUser.id)} />
-      )} />
+      <Route
+        path="/riwayat-pekerjaan"
+        element={protectedPage(
+          <WorkHistory
+            user={currentUser}
+            profile={profile}
+            jobs={jobs}
+            applications={applications.filter(
+              (application) => application.applicantId === currentUser.id,
+            )}
+          />,
+        )}
+      />
     </Routes>
   )
 }

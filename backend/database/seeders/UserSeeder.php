@@ -10,6 +10,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $users = [
+            // AKUN PENGUJIAN POSTMAN
             [
                 'name' => 'Postman Tester',
                 'email' => 'postman-test@example.com',
@@ -18,6 +19,8 @@ class UserSeeder extends Seeder
                 'fakultas' => 'Teknik',
                 'campus_verified' => false,
             ],
+
+            // AKUN PENGGUNA LAMA
             [
                 'name' => 'Andi Pratama',
                 'email' => 'andi@example.com',
@@ -38,6 +41,32 @@ class UserSeeder extends Seeder
                 'name' => 'Budi Santoso',
                 'email' => 'budi@example.com',
                 'nim' => '25051204448',
+                'program_studi' => 'Teknik Informatika',
+                'fakultas' => 'Teknik',
+                'campus_verified' => true,
+            ],
+
+            // AKUN MAHASISWA UNESA TAMBAHAN
+            [
+                'name' => 'Demo Mahasiswa 1',
+                'email' => 'demo1@mhs.unesa.ac.id',
+                'nim' => '25051204449',
+                'program_studi' => 'Teknik Informatika',
+                'fakultas' => 'Teknik',
+                'campus_verified' => true,
+            ],
+            [
+                'name' => 'Demo Mahasiswa 2',
+                'email' => 'demo2@mhs.unesa.ac.id',
+                'nim' => '25051204450',
+                'program_studi' => 'Sistem Informasi',
+                'fakultas' => 'Teknik',
+                'campus_verified' => true,
+            ],
+            [
+                'name' => 'Demo Mahasiswa 3',
+                'email' => 'demo3@mhs.unesa.ac.id',
+                'nim' => '25051204451',
                 'program_studi' => 'Teknik Informatika',
                 'fakultas' => 'Teknik',
                 'campus_verified' => true,

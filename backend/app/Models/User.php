@@ -14,11 +14,23 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'phone', 'campus_verified', 'avatar_path',
-        'google_id', 'nim', 'program_studi', 'fakultas', 'profile_completed_at',
+        'name',
+        'email',
+        'password',
+        'phone',
+        'campus_verified',
+        'avatar_path',
+        'google_id',
+        'nim',
+        'program_studi',
+        'fakultas',
+        'profile_completed_at',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
     protected function casts(): array
     {
@@ -84,8 +96,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Withdrawal::class);
     }
 
+    /**
+     * Memeriksa kelengkapan data sebelum pengguna mengambil pekerjaan.
+     * Foto profil tidak menjadi persyaratan.
+     */
     public function isEligibleToClaimTasks(): bool
     {
-        return $this->campus_verified && ! $this->is_suspended;
+        $profileIsComplete =
+            filled($this->name) &&
+            filled($this->nim) &&
+            filled($this->program_studi) &&
+            filled($this->fakultas);
+
+        return $profileIsComplete && ! $this->is_suspended;
     }
 }

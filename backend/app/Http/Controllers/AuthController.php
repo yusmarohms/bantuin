@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -114,6 +116,76 @@ class AuthController extends Controller
     }
 
     /**
+     * Meminta tautan reset password.
+     */
+    public function forgotPassword(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'regex:/^[A-Z0-9._%+-]+@mhs\.unesa\.ac\.id$/i',
+            ],
+        ], [
+            'email.regex' => 'Gunakan email mahasiswa UNESA dengan domain @mhs.unesa.ac.id.',
+        ]);
+
+        Password::sendResetLink([
+            'email' => strtolower($validated['email']),
+        ]);
+
+        return response()->json([
+            'message' => 'Jika email terdaftar, tautan reset password akan dikirim. Silakan periksa email kamu.',
+        ]);
+    }
+
+    /**
+     * Memproses reset password menggunakan token.
+     */
+    public function resetPassword(Request $request)
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'regex:/^[A-Z0-9._%+-]+@mhs\.unesa\.ac\.id$/i',
+            ],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
+        ], [
+            'email.regex' => 'Gunakan email mahasiswa UNESA dengan domain @mhs.unesa.ac.id.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        $status = Password::reset([
+            'email' => strtolower($validated['email']),
+            'token' => $validated['token'],
+            'password' => $validated['password'],
+            'password_confirmation' => $validated['password_confirmation'],
+        ], function (User $user, string $password) {
+            $user->forceFill([
+                'password' => $password,
+            ])->save();
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json([
+                'message' => 'Token reset password tidak valid, sudah kedaluwarsa, atau sudah digunakan. Silakan minta tautan baru.',
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Password berhasil diubah. Silakan login menggunakan password baru.',
+        ]);
+    }
+
+    /**
      * Memproses tautan verifikasi dari email.
      */
     public function verifyEmail(Request $request, string $id, string $hash)
@@ -194,6 +266,48 @@ class AuthController extends Controller
     }
 
     /**
+     * Mengunggah atau mengganti foto profil.
+     */
+    public function updateProfilePhoto(Request $request)
+    {
+        $validated = $request->validate([
+            'avatar' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
+        ], [
+            'avatar.required' => 'Pilih foto profil terlebih dahulu.',
+            'avatar.image' => 'File harus berupa gambar.',
+            'avatar.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $user = $request->user();
+
+        $newPath = $validated['avatar']->store('avatars', 'public');
+
+        if (! $newPath) {
+            return response()->json([
+                'message' => 'Foto profil gagal disimpan. Silakan coba lagi.',
+            ], 500);
+        }
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $user->avatar_path = $newPath;
+        $user->save();
+
+        return response()->json([
+            'message' => 'Foto profil berhasil diperbarui.',
+            'user' => $this->userProfileData($user),
+        ]);
+    }
+
+    /**
      * Format data pengguna untuk frontend.
      */
     private function userProfileData(User $user): array
@@ -205,6 +319,9 @@ class AuthController extends Controller
             'nim' => $user->nim,
             'program_studi' => $user->program_studi,
             'fakultas' => $user->fakultas,
+            'avatar_url' => $user->avatar_path
+                ? url(Storage::disk('public')->url($user->avatar_path))
+                : null,
             'campus_verified' => $user->campus_verified,
             'is_admin' => $user->is_admin,
             'profile_completed_at' => $user->profile_completed_at,

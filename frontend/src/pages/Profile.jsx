@@ -1,19 +1,26 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ProfileLayout from '../components/ProfileLayout'
-import { updateProfile } from '../services/api'
+import { updateProfile, updateProfilePhoto } from '../services/api'
 import '../styles/feed.css'
 
 function Profile({ user, profile, onSaveProfile, jobs = [], applications = [] }) {
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [draft, setDraft] = useState(profile)
+  const [avatarUrl, setAvatarUrl] = useState(
+    profile?.avatarUrl || user?.avatar_url || '',
+  )
+
+  const fileInputRef = useRef(null)
 
   useEffect(() => {
     setDraft(profile)
-  }, [profile])
+    setAvatarUrl(profile?.avatarUrl || user?.avatar_url || '')
+  }, [profile, user?.avatar_url])
 
   const myApplications = applications.filter(
     (application) => application.applicantId === user.id,
@@ -67,10 +74,12 @@ function Profile({ user, profile, onSaveProfile, jobs = [], applications = [] })
         major: result.user.program_studi ?? '',
         faculty: result.user.fakultas ?? '',
         email: result.user.email ?? '',
+        avatarUrl: result.user.avatar_url ?? avatarUrl,
       }
 
       onSaveProfile(updatedProfile)
       setDraft(updatedProfile)
+      setAvatarUrl(updatedProfile.avatarUrl)
       setIsEditing(false)
       setSuccessMessage(result.message || 'Profil berhasil diperbarui.')
     } catch (error) {
@@ -86,6 +95,61 @@ function Profile({ user, profile, onSaveProfile, jobs = [], applications = [] })
     }
   }
 
+  async function handlePhotoChange(event) {
+    const file = event.target.files?.[0]
+
+    if (!file) return
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+
+    if (!allowedTypes.includes(file.type)) {
+      setErrorMessage('Pilih foto berformat JPG, PNG, atau WEBP.')
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setErrorMessage('Ukuran foto maksimal 2 MB.')
+      event.target.value = ''
+      return
+    }
+
+    setIsUploading(true)
+
+    try {
+      const result = await updateProfilePhoto(file)
+      const newAvatarUrl = result.user.avatar_url || ''
+
+      setAvatarUrl(newAvatarUrl)
+
+      onSaveProfile({
+        ...profile,
+        avatarUrl: newAvatarUrl,
+      })
+
+      setSuccessMessage(
+        result.message || 'Foto profil berhasil diperbarui.',
+      )
+    } catch (error) {
+      const validationErrors = error.errors
+        ? Object.values(error.errors).flat().join(' ')
+        : ''
+
+      setErrorMessage(
+        validationErrors || error.message || 'Foto profil gagal diunggah.',
+      )
+    } finally {
+      setIsUploading(false)
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
+  }
+
   function updateDraft(field, value) {
     setDraft((currentDraft) => ({
       ...currentDraft,
@@ -97,6 +161,7 @@ function Profile({ user, profile, onSaveProfile, jobs = [], applications = [] })
     <ProfileLayout
       user={user}
       profile={profile}
+      avatarUrl={avatarUrl}
       pageTitle="Profil Saya"
       activeSection="profile"
     >
@@ -117,6 +182,48 @@ function Profile({ user, profile, onSaveProfile, jobs = [], applications = [] })
           </button>
         )}
       </div>
+
+      <section className="profile-photo-section">
+        <div className="profile-photo-preview">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt="Foto profil"
+              className="profile-photo-image"
+            />
+          ) : (
+            <span>
+              {(profile.fullName || user.name || 'U')
+                .trim()
+                .charAt(0)
+                .toUpperCase()}
+            </span>
+          )}
+        </div>
+
+        <div className="profile-photo-details">
+          <strong>Foto Profil</strong>
+          <p>Format JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoChange}
+            hidden
+          />
+
+          <button
+            type="button"
+            className="profile-edit-button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+          >
+            <i className="bi bi-camera"></i>
+            {isUploading ? 'Mengunggah...' : 'Ubah Foto'}
+          </button>
+        </div>
+      </section>
 
       {successMessage && (
         <p role="status" style={{ color: 'green', marginBottom: '16px' }}>

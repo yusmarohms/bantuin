@@ -26,10 +26,11 @@ export function clearAuthToken() {
 async function request(path, options = {}) {
   const token = getAuthToken();
   const headers = new Headers(options.headers || {});
+  const isFormData = options.body instanceof FormData;
 
   headers.set('Accept', 'application/json');
 
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !isFormData) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -117,12 +118,38 @@ export function resendVerificationEmail(email) {
   });
 }
 
+// PASSWORD RESET
+
+export function forgotPassword(email) {
+  return request('/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function resetPassword(data) {
+  return request('/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
 // PROFIL PENGGUNA
 
 export function updateProfile(data) {
   return request('/profile', {
     method: 'PATCH',
     body: JSON.stringify(data),
+  });
+}
+
+export function updateProfilePhoto(file) {
+  const formData = new FormData();
+  formData.append('avatar', file);
+
+  return request('/profile/photo', {
+    method: 'POST',
+    body: formData,
   });
 }
 
