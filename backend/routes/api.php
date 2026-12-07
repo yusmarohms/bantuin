@@ -4,14 +4,18 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
-// ==========================================
 // AUTENTIKASI
-// ==========================================
 
-// Login tidak membutuhkan token.
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:5,1');
 
-// Endpoint berikut membutuhkan token Sanctum.
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:10,1');
+
+Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
+    ->middleware('throttle:3,1');
+
+// ROUTE YANG MEMBUTUHKAN LOGIN
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);

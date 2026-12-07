@@ -49,6 +49,7 @@ class UserSeeder extends Seeder
                 ['email' => $data['email']],
                 array_merge($data, [
                     'password' => 'BantuinTest123!',
+                    'email_verified_at' => now(),
                     'is_suspended' => false,
                     'is_admin' => false,
                 ])

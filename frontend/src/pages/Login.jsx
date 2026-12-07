@@ -13,6 +13,10 @@ function Login({ onLogin }) {
   const navigate = useNavigate()
   const location = useLocation()
 
+  const emailVerified =
+    new URLSearchParams(location.search).get('verified') === '1'
+  console.log('URL:', location.pathname + location.search)
+  console.log('Email verified:', emailVerified)
   async function handleSubmit(event) {
     event.preventDefault()
 
@@ -46,6 +50,12 @@ function Login({ onLogin }) {
       switchLink="/register"
       switchLabel="Daftar sekarang"
     >
+      {emailVerified && (
+        <p className="auth-notice" role="status">
+          Email berhasil diverifikasi. Silakan masuk ke akun Bantuin.
+        </p>
+      )}
+
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-field">
           <label htmlFor="login-email">Email</label>

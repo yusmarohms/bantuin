@@ -103,6 +103,20 @@ export async function logout() {
   }
 }
 
+export function register(data) {
+  return request('/register', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function resendVerificationEmail(email) {
+  return request('/email/verification-notification', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
 // TASK / PEKERJAAN
 
 export function getTasks(params = {}) {
