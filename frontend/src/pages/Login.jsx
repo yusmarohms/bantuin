@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import { login as loginApi } from '../services/api'
 
@@ -11,6 +11,7 @@ function Login({ onLogin }) {
   const [loading, setLoading] = useState(false)
 
   const navigate = useNavigate()
+  const location = useLocation()
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -23,7 +24,9 @@ function Login({ onLogin }) {
 
       onLogin(result.user)
 
-      navigate('/beranda', { replace: true })
+      navigate(location.state?.from?.pathname || '/beranda', {
+        replace: true,
+      })
     } catch (err) {
       setError(
         err.errors?.email?.[0] ||

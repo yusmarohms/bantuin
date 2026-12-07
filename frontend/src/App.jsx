@@ -6,6 +6,7 @@ import {
 import { useEffect, useState } from 'react'
 import {
   NavLink,
+  Navigate,
   Route,
   Routes,
   useLocation,
@@ -69,6 +70,7 @@ function App() {
   const navigate = useNavigate()
   const [currentUser, setCurrentUser] = useState(DEMO_CURRENT_USER)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isAuthLoading, setIsAuthLoading] = useState(true)
   const [guestPreview, setGuestPreview] = useState(() => ['/', '/jelajahi'].includes(window.location.pathname) || window.sessionStorage.getItem('bantuin.guest-mode') === 'true')
   const [theme, setTheme] = useState(getSavedTheme)
   const [fontSize, setFontSize] = useState(getSavedFontSize)
@@ -81,10 +83,13 @@ function App() {
   )
   const [adminUsers, setAdminUsers] = usePersistentDemoState('bantuin.admin.users.v2', DEMO_ADMIN_USERS)
   useEffect(() => {
-  let isMounted = true
+    let isMounted = true
 
     async function restoreSession() {
-      if (!getAuthToken()) return
+      if (!getAuthToken()) {
+        setIsAuthLoading(false)
+        return
+      }
 
       try {
         const result = await getCurrentUser()
@@ -107,7 +112,10 @@ function App() {
         }
       } catch (error) {
         clearAuthToken()
+        setIsAuthenticated(false)
         console.error('Sesi login tidak dapat dipulihkan:', error)
+      } finally {
+        if (isMounted) setIsAuthLoading(false)
       }
     }
 
@@ -116,7 +124,7 @@ function App() {
   return () => {
     isMounted = false
   }
-  }, [navigate])
+}, [navigate])
   const {
     notifications,
     notificationPreferences,
@@ -327,8 +335,37 @@ function App() {
     )
   }
 
+  const isPublicRoute =
+  location.pathname === '/' ||
+  location.pathname === '/jelajahi' ||
+  location.pathname.startsWith('/pekerjaan/') ||
+  location.pathname.startsWith('/pengguna/')
+
+  if (isAuthLoading && !isPublicRoute) {
+    return (
+      <div className="auth-session-loading" role="status" aria-live="polite">
+        Memeriksa sesi akun...
+      </div>
+    )
+  }
   if (location.pathname === '/admin') {
-    return <AdminDashboard jobs={jobs} setJobs={setJobs} applications={applications} users={adminUsers} setUsers={setAdminUsers} />
+    if (!isAuthenticated) {
+      return <Navigate to="/login" replace />
+    }
+
+    if (!currentUser.is_admin) {
+      return <Navigate to="/beranda" replace />
+    }
+
+    return (
+      <AdminDashboard
+        jobs={jobs}
+        setJobs={setJobs}
+        applications={applications}
+        users={adminUsers}
+        setUsers={setAdminUsers}
+      />
+    )
   }
 
   if (
@@ -416,6 +453,8 @@ function App() {
           </p>
         ))}
         <AppRoutes
+          isAuthenticated={isAuthenticated}
+          isAuthLoading={isAuthLoading}
           jobs={visibleJobs}
           applications={applications}
           profile={profile}

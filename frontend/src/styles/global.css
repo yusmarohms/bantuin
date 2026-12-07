@@ -399,3 +399,13 @@ img {
 .profile-account-details dt, .profile-account-details dd, .job-detail-description,
 .job-detail-facts strong, .job-detail-facts small, .messages-page-header p,
 .conversation-copy small, .conversation-copy > span, .chat-compose input { font-size: 1.04em; }
+
+/* Authentication session restoration */
+.auth-session-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--text-secondary, #667085);
+  font-size: 0.95rem;
+}

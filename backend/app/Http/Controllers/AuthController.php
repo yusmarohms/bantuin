@@ -46,6 +46,7 @@ class AuthController extends Controller
                 'program_studi' => $user->program_studi,
                 'fakultas' => $user->fakultas,
                 'campus_verified' => $user->campus_verified,
+                'is_admin' => $user->is_admin,
             ],
         ]);
     }
