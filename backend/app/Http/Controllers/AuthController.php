@@ -2,50 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Auth\Events\Registered;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
     /**
- * Registrasi akun mahasiswa UNESA.
- */
-public function register(Request $request)
-{
-    $validated = $request->validate([
-        'name' => ['required', 'string', 'max:255'],
-        'email' => [
-            'required',
-            'string',
-            'email',
-            'max:255',
-            'regex:/^[A-Z0-9._%+-]+@mhs\.unesa\.ac\.id$/i',
-            'unique:users,email',
-        ],
-        'password' => ['required', 'string', 'min:8', 'confirmed'],
-    ], [
-        'email.regex' => 'Gunakan email mahasiswa UNESA dengan domain @mhs.unesa.ac.id.',
-        'email.unique' => 'Email ini sudah terdaftar.',
-        'password.confirmed' => 'Konfirmasi password tidak cocok.',
-        'password.min' => 'Password minimal 8 karakter.',
-    ]);
+     * Registrasi akun mahasiswa UNESA.
+     */
+    public function register(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'regex:/^[A-Z0-9._%+-]+@mhs\.unesa\.ac\.id$/i',
+                'unique:users,email',
+            ],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.regex' => 'Gunakan email mahasiswa UNESA dengan domain @mhs.unesa.ac.id.',
+            'email.unique' => 'Email ini sudah terdaftar.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.min' => 'Password minimal 8 karakter.',
+        ]);
 
-    $user = User::create([
-        'name' => $validated['name'],
-        'email' => strtolower($validated['email']),
-        'password' => $validated['password'],
-        'campus_verified' => false,
-    ]);
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => strtolower($validated['email']),
+            'password' => $validated['password'],
+            'campus_verified' => false,
+        ]);
 
-    event(new Registered($user));
+        event(new Registered($user));
 
-    return response()->json([
-        'message' => 'Pendaftaran berhasil. Silakan cek email kampus untuk melakukan verifikasi.',
-    ], 201);
-}
+        return response()->json([
+            'message' => 'Pendaftaran berhasil. Silakan cek email kampus untuk melakukan verifikasi.',
+        ], 201);
+    }
+
     /**
      * Login menggunakan email dan password.
      */
@@ -56,7 +58,7 @@ public function register(Request $request)
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        $user = User::where('email', strtolower($credentials['email']))->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
@@ -69,33 +71,25 @@ public function register(Request $request)
                 'message' => 'Akun kamu sedang ditangguhkan.',
             ], 403);
         }
+
         if (! $user->hasVerifiedEmail()) {
             return response()->json([
                 'message' => 'Email kamu belum diverifikasi. Silakan cek email kampus terlebih dahulu.',
             ], 403);
         }
-        
+
         $token = $user->createToken('bantuin-frontend')->plainTextToken;
 
         return response()->json([
             'message' => 'Login berhasil.',
             'token' => $token,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'nim' => $user->nim,
-                'program_studi' => $user->program_studi,
-                'fakultas' => $user->fakultas,
-                'campus_verified' => $user->campus_verified,
-                'is_admin' => $user->is_admin,
-            ],
+            'user' => $this->userProfileData($user),
         ]);
     }
 
     /**
-    * Mengirim ulang email verifikasi.
-    */
+     * Mengirim ulang email verifikasi.
+     */
     public function resendVerification(Request $request)
     {
         $validated = $request->validate([
@@ -148,8 +142,73 @@ public function register(Request $request)
     public function me(Request $request)
     {
         return response()->json([
-            'user' => $request->user(),
+            'user' => $this->userProfileData($request->user()),
         ]);
+    }
+
+    /**
+     * Memperbarui profil dan informasi mahasiswa.
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nim' => [
+                'required',
+                'string',
+                'max:30',
+                Rule::unique('users', 'nim')->ignore($user->id),
+            ],
+            'program_studi' => ['required', 'string', 'max:255'],
+            'fakultas' => ['required', 'string', 'max:255'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'nim.required' => 'NIM wajib diisi.',
+            'nim.unique' => 'NIM tersebut sudah digunakan oleh akun lain.',
+            'program_studi.required' => 'Program studi wajib diisi.',
+            'fakultas.required' => 'Fakultas wajib diisi.',
+        ]);
+
+        $user->name = $validated['name'];
+        $user->nim = $validated['nim'];
+        $user->program_studi = $validated['program_studi'];
+        $user->fakultas = $validated['fakultas'];
+
+        if (
+            $user->name &&
+            $user->nim &&
+            $user->program_studi &&
+            $user->fakultas
+        ) {
+            $user->profile_completed_at ??= now();
+        }
+
+        $user->save();
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui.',
+            'user' => $this->userProfileData($user),
+        ]);
+    }
+
+    /**
+     * Format data pengguna untuk frontend.
+     */
+    private function userProfileData(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'nim' => $user->nim,
+            'program_studi' => $user->program_studi,
+            'fakultas' => $user->fakultas,
+            'campus_verified' => $user->campus_verified,
+            'is_admin' => $user->is_admin,
+            'profile_completed_at' => $user->profile_completed_at,
+        ];
     }
 
     /**

@@ -107,14 +107,23 @@ export function register(data) {
   return request('/register', {
     method: 'POST',
     body: JSON.stringify(data),
-  })
+  });
 }
 
 export function resendVerificationEmail(email) {
   return request('/email/verification-notification', {
     method: 'POST',
     body: JSON.stringify({ email }),
-  })
+  });
+}
+
+// PROFIL PENGGUNA
+
+export function updateProfile(data) {
+  return request('/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
 }
 
 // TASK / PEKERJAAN

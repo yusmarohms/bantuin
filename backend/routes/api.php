@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\AuthController;
@@ -19,6 +20,9 @@ Route::post('/email/verification-notification', [AuthController::class, 'resendV
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // PROFIL PENGGUNA
+    Route::patch('/profile', [AuthController::class, 'updateProfile']);
 });
 
 // ==========================================
